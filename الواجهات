@@ -1,0 +1,132 @@
+#include <iostream>
+#include <vector>
+#include <string>
+#include <iomanip>
+
+using namespace std;
+
+// 1. الواجهة الأساسية لأي عنصر قابل للفوترة (Interface)
+class Billable {
+public:
+    virtual double getPrice() const = 0;
+    virtual string getDescription() const = 0;
+    virtual ~Billable() = default;
+};
+
+// 2. كلاس منتجات المحلات والمطاعم
+class Product : public Billable {
+private:
+    string name;
+    double price;
+    int quantity;
+public:
+    Product(string n, double p, int q = 1) : name(n), price(p), quantity(q) {}
+    
+    double getPrice() const override { 
+        return price * quantity; 
+    }
+    
+    string getDescription() const override { 
+        return name + " (Qty: " + to_string(quantity) + ")"; 
+    }
+};
+
+// 3. كلاس غرف الفنادق (إدارة الملكية PMS)
+class HotelRoom : public Billable {
+private:
+    int roomNumber;
+    double nightlyRate;
+    int nights;
+public:
+    HotelRoom(int rNum, double rate, int n) : roomNumber(rNum), nightlyRate(rate), nights(n) {}
+    
+    double getPrice() const override { 
+        return nightlyRate * nights; 
+    }
+    
+    string getDescription() const override { 
+        return "Room " + to_string(roomNumber) + " - " + to_string(nights) + " Nights"; 
+    }
+};
+
+// 4. كلاس الفاتورة / الكاشير (POS System)
+class Invoice {
+private:
+    vector<Billable*> items;
+    double taxRate;
+
+    // دالة محاكاة للتحقق من بوابات الدفع الرقمية المدعومة بالذكاء الاصطناعي
+    bool verifyDigitalPayment(double amount, string gateway) {
+        cout << "\n[System] Verifying payment of $" << amount << " via " << gateway << "...\n";
+        // هنا يتم كتابة منطق الربط مع الـ API الخارجي
+        return true; 
+    }
+
+public:
+    Invoice(double tax = 0.15) : taxRate(tax) {} // ضريبة افتراضية 15%
+
+    void addItem(Billable* item) {
+        items.push_back(item);
+    }
+
+    double calculateSubTotal() const {
+        double total = 0;
+        for (const auto& item : items) {
+            total += item->getPrice();
+        }
+        return total;
+    }
+
+    void printReceipt(string paymentGateway = "Cash") {
+        double subTotal = calculateSubTotal();
+        double taxAmount = subTotal * taxRate;
+        double finalTotal = subTotal + taxAmount;
+
+        cout << "\n====================================\n";
+        cout << "           SYSTEM RECEIPT           \n";
+        cout << "====================================\n";
+        
+        for (const auto& item : items) {
+            cout << left << setw(25) << item->getDescription() 
+                 << "$" << fixed << setprecision(2) << item->getPrice() << "\n";
+        }
+        
+        cout << "------------------------------------\n";
+        cout << left << setw(25) << "Subtotal:" << "$" << subTotal << "\n";
+        cout << left << setw(25) << "Tax (15%):" << "$" << taxAmount << "\n";
+        cout << left << setw(25) << "TOTAL:" << "$" << finalTotal << "\n";
+        cout << "====================================\n";
+
+        if (paymentGateway != "Cash") {
+            if (verifyDigitalPayment(finalTotal, paymentGateway)) {
+                cout << "Payment Status: APPROVED (" << paymentGateway << ")\n";
+            } else {
+                cout << "Payment Status: DECLINED\n";
+            }
+        } else {
+            cout << "Payment Status: PAID IN CASH\n";
+        }
+    }
+};
+
+int main() {
+    // إنشاء فاتورة جديدة
+    Invoice myOrder;
+
+    // إضافة طلبات مطعم / محل
+    Product p1("Coffee", 3.50, 2);
+    Product p2("Burger Meal", 12.00, 1);
+    
+    // إضافة حجز فندق
+    HotelRoom r1(405, 120.00, 3); // غرفة 405 لمدة 3 ليالي
+
+    // إدراج العناصر في الفاتورة
+    myOrder.addItem(&p1);
+    myOrder.addItem(&p2);
+    myOrder.addItem(&r1);
+
+    // طباعة الفاتورة واختيار بوابة دفع (مثلاً بوابة رقمية)
+    myOrder.printReceipt("Digital Crypto Gateway");
+
+    return 0;
+}
