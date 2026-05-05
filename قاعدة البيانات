@@ -1,0 +1,45 @@
+#include <iostream>
+#include <string>
+#include <vector>
+#include <ctime>
+
+class Block {
+public:
+    std::string prevHash;      // بصمة الكتلة السابقة
+    std::string data;          // البيانات (مثل: "فندق X - حجز غرفة 101")
+    time_t timestamp;          // وقت إنشاء الكتلة
+    int nonce;                 // متغير للتحقق من العمل (Proof of Work)
+    std::string hash;          // بصمة الكتلة الحالية
+
+    Block(std::string data, std::string prevHash);
+    std::string calculateHash(); // دالة لحساب البصمة الرقمية
+    void mineBlock(int difficulty); // دالة "التعدين" لحماية البيانات
+};
+void Block::mineBlock(int difficulty) {
+    // إنشاء نص يبدأ بعدد معين من الأصفار حسب الصعوبة
+    std::string target(difficulty, '0');
+    
+    do {
+        nonce++;
+        hash = calculateHash();
+    } while (hash.substr(0, difficulty) != target);
+
+    std::cout << "Block Mined! Hash: " << hash << std::endl;
+}
+class Blockchain {
+public:
+    std::vector<Block> chain;
+    int difficulty;
+
+    Blockchain() {
+        chain.emplace_back(Block("Genesis Block", "0")); // أول كتلة في النظام
+        difficulty = 4; // درجة الصعوبة
+    }
+
+    void addBlock(std::string data) {
+        std::string prevHash = chain.back().hash;
+        Block newBlock(data, prevHash);
+        newBlock.mineBlock(difficulty);
+        chain.push_back(newBlock);
+    }
+};
